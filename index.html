@@ -1,0 +1,348 @@
+import React, { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Heart, RotateCcw, Sparkles, ChevronRight } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+
+const questions = [
+  {
+    id: 1,
+    question: "썸이나 연애 초반, 당신은 보통 어떻게 움직이나요?",
+    options: [
+      { text: "감정이 생기면 먼저 티를 내고 빠르게 다가간다", scores: { passion: 2, lead: 2 } },
+      { text: "상대 반응을 살피며 천천히 가까워진다", scores: { stable: 2, thoughtful: 2 } },
+      { text: "자연스럽게 친해지길 기다린다", scores: { calm: 2, free: 2 } },
+      { text: "관심은 있지만 쉽게 드러내지 않는다", scores: { independent: 2, thoughtful: 1 } },
+    ],
+  },
+  {
+    id: 2,
+    question: "연인이 연락이 뜸해졌을 때 가장 가까운 반응은?",
+    options: [
+      { text: "바로 이유를 묻고 확인한다", scores: { passion: 2, lead: 1 } },
+      { text: "서운하지만 이해하려고 한다", scores: { stable: 2, thoughtful: 2 } },
+      { text: "나도 내 시간을 보내며 크게 집착하지 않는다", scores: { free: 2, independent: 2 } },
+      { text: "혼자 의미를 분석하며 생각이 많아진다", scores: { thoughtful: 3 } },
+    ],
+  },
+  {
+    id: 3,
+    question: "데이트에서 당신이 더 중요하게 보는 것은?",
+    options: [
+      { text: "설레는 감정과 강한 몰입감", scores: { passion: 3 } },
+      { text: "편안함과 안정감", scores: { stable: 3 } },
+      { text: "재미, 자유, 가벼운 텐션", scores: { free: 3 } },
+      { text: "깊은 대화와 정서적 이해", scores: { thoughtful: 3 } },
+    ],
+  },
+  {
+    id: 4,
+    question: "갈등이 생기면 보통 어떤 쪽인가요?",
+    options: [
+      { text: "바로 꺼내서 빨리 풀어야 직성이 풀린다", scores: { lead: 2, passion: 1 } },
+      { text: "서로 감정 가라앉힌 뒤 차분히 말한다", scores: { stable: 2, thoughtful: 1 } },
+      { text: "싸우기 싫어서 일단 피하거나 시간을 둔다", scores: { free: 2, independent: 2 } },
+      { text: "내 감정과 상대 감정을 정리한 뒤 조심스럽게 말한다", scores: { thoughtful: 2, stable: 1 } },
+    ],
+  },
+  {
+    id: 5,
+    question: "이상적인 연애의 모습에 가장 가까운 것은?",
+    options: [
+      { text: "뜨겁고 확실하게 서로를 원하는 관계", scores: { passion: 3, lead: 1 } },
+      { text: "믿음이 쌓이고 오래가는 관계", scores: { stable: 3 } },
+      { text: "각자 삶도 존중하면서 편하게 만나는 관계", scores: { free: 3, independent: 1 } },
+      { text: "서로를 깊이 이해하고 심리적으로 가까운 관계", scores: { thoughtful: 3 } },
+    ],
+  },
+];
+
+const styles = {
+  passion: {
+    title: "직진 몰입형",
+    subtitle: "감정이 생기면 빠르게 불이 붙는 타입",
+    color: "from-pink-500 via-rose-500 to-red-500",
+    description:
+      "당신은 감정의 밀도가 높은 연애를 선호한다. 애매하게 질질 끄는 걸 싫어하고, 마음이 생기면 표현도 비교적 분명한 편이다. 관계의 온도, 반응 속도, 확실한 애정 표현에 민감하다.",
+    strengths: ["표현이 솔직하다", "연애 초반 추진력이 강하다", "상대에게 특별한 감정을 확실히 전달한다"],
+    cautions: ["상대의 속도보다 앞서갈 수 있다", "확인 욕구가 강해질 수 있다", "감정 기복이 커지면 피로감을 줄 수 있다"],
+    match: "안정 조율형",
+    matchReason:
+      "감정이 뜨거운 당신에게는 중심을 잡아주는 사람이 잘 맞는다. 너무 비슷하게 불붙는 상대보다, 차분하게 관계를 관리할 줄 아는 스타일이 장기적으로 궁합이 좋다.",
+  },
+  stable: {
+    title: "안정 헌신형",
+    subtitle: "편안함과 신뢰를 가장 중시하는 타입",
+    color: "from-blue-500 via-cyan-500 to-teal-500",
+    description:
+      "당신은 자극보다 지속성을 본다. 말보다 행동, 순간의 설렘보다 반복되는 신뢰를 중요하게 여긴다. 상대가 예측 가능하고 성실할수록 깊이 마음을 연다.",
+    strengths: ["관계를 오래 유지하는 힘이 있다", "배려와 책임감이 강하다", "감정적으로 안정적인 편이다"],
+    cautions: ["지나치게 참다가 한 번에 터질 수 있다", "무난함이 권태로 보일 수 있다", "상대의 성의를 과하게 해석할 수 있다"],
+    match: "깊이 공감형",
+    matchReason:
+      "당신에게는 성실함을 당연하게 여기지 않고, 정서적으로도 세심하게 반응해주는 사람이 잘 맞는다. 안정감 위에 감정적 교류를 더해주는 상대가 이상적이다.",
+  },
+  free: {
+    title: "자유 여유형",
+    subtitle: "가벼운 호흡과 자연스러운 관계를 선호하는 타입",
+    color: "from-violet-500 via-fuchsia-500 to-purple-500",
+    description:
+      "당신은 연애가 삶 전체를 잠식하는 걸 원하지 않는다. 서로에게 지나치게 매달리기보다, 각자의 리듬을 존중하는 관계에서 가장 매력을 느낀다. 텐션이 편해야 오래 간다.",
+    strengths: ["부담을 덜 준다", "유연하고 가볍게 관계를 풀어간다", "상대의 자율성을 존중한다"],
+    cautions: ["무심하다는 인상을 줄 수 있다", "진지함이 부족해 보일 수 있다", "갈등을 미루다가 거리감이 커질 수 있다"],
+    match: "자율 존중형",
+    matchReason:
+      "당신은 통제하려 드는 사람과는 금방 답답해진다. 서로의 시간을 존중하고, 연락 빈도나 감정 표현을 과잉 통제하지 않는 상대가 잘 맞는다.",
+  },
+  thoughtful: {
+    title: "깊이 분석형",
+    subtitle: "감정보다 이해의 밀도를 중시하는 타입",
+    color: "from-amber-500 via-orange-500 to-yellow-500",
+    description:
+      "당신은 단순히 사귀는 관계보다, 왜 이 사람이 좋은지 납득되는 관계를 원한다. 감정의 결을 세밀하게 읽고, 대화의 깊이와 상호 이해가 부족하면 쉽게 공허함을 느낀다.",
+    strengths: ["정서적 통찰력이 좋다", "말의 뉘앙스를 잘 읽는다", "깊은 대화로 관계를 단단하게 만든다"],
+    cautions: ["생각이 많아 속도가 느려질 수 있다", "확신 전까지 표현이 부족할 수 있다", "과해석으로 스스로 지칠 수 있다"],
+    match: "따뜻한 표현형",
+    matchReason:
+      "당신은 생각이 깊은 만큼, 감정을 명확하게 보여주는 상대가 필요하다. 당신이 분석만 하다 지치지 않도록, 표현력과 안정감을 같이 갖춘 사람이 궁합상 유리하다.",
+  },
+  independent: {
+    title: "독립 거리조절형",
+    subtitle: "가까움 속에서도 자기 공간이 중요한 타입",
+    color: "from-slate-500 via-gray-600 to-zinc-700",
+    description:
+      "당신은 연애를 하더라도 자신만의 속도와 공간이 필요하다. 감정이 없어서가 아니라, 너무 빠르게 침범당하는 관계를 불편해한다. 선을 존중받을 때 더 깊어지는 타입이다.",
+    strengths: ["자기 삶의 중심이 있다", "관계에 휘둘림이 적다", "상대에게 과한 의존을 하지 않는다"],
+    cautions: ["차갑게 보일 수 있다", "표현이 부족해 오해를 살 수 있다", "거리를 두다 타이밍을 놓칠 수 있다"],
+    match: "느긋 이해형",
+    matchReason:
+      "당신은 감정 확인을 강요하지 않고, 시간을 두고 가까워질 줄 아는 사람과 잘 맞는다. 밀어붙이는 유형과는 초반부터 충돌하기 쉽다.",
+  },
+};
+
+function getTopStyle(scoreMap) {
+  const entries = Object.entries(scoreMap);
+  entries.sort((a, b) => b[1] - a[1]);
+
+  const [topKey, topValue] = entries[0];
+  const second = entries[1];
+
+  if (topKey === "lead") return "passion";
+  if (topKey === "independent") return second && second[1] >= topValue - 1 ? second[0] : "independent";
+
+  return topKey;
+}
+
+export default function LoveStyleQuizApp() {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [scores, setScores] = useState({
+    passion: 0,
+    stable: 0,
+    free: 0,
+    thoughtful: 0,
+    independent: 0,
+    lead: 0,
+  });
+
+  const progress = useMemo(() => (answers.length / questions.length) * 100, [answers.length]);
+
+  const resultKey = useMemo(() => {
+    if (answers.length < questions.length) return null;
+    return getTopStyle(scores);
+  }, [answers.length, scores]);
+
+  const result = resultKey ? styles[resultKey] : null;
+
+  const handleSelect = (option) => {
+    const nextScores = { ...scores };
+    Object.entries(option.scores).forEach(([key, value]) => {
+      nextScores[key] = (nextScores[key] || 0) + value;
+    });
+
+    setScores(nextScores);
+    setAnswers((prev) => [...prev, option.text]);
+    setStep((prev) => prev + 1);
+  };
+
+  const resetQuiz = () => {
+    setStep(0);
+    setAnswers([]);
+    setScores({
+      passion: 0,
+      stable: 0,
+      free: 0,
+      thoughtful: 0,
+      independent: 0,
+      lead: 0,
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#1f1b3a,_#0b1020_55%)] text-white p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 md:mb-8"
+        >
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm backdrop-blur">
+            <Heart className="h-4 w-4" />
+            연애스타일 인터랙티브 진단
+          </div>
+          <h1 className="mt-4 text-3xl md:text-5xl font-bold tracking-tight leading-tight">
+            5문항으로 보는<br className="hidden md:block" /> 내 연애 방식
+          </h1>
+          <p className="mt-3 text-white/70 max-w-2xl text-sm md:text-base leading-7">
+            인간들은 연애를 하면서도 자기 패턴은 잘 모른다. 그래서 이런 걸 또 앱으로 만들어야 한다.
+            5개의 질문에 답하면 당신의 연애스타일과 잘 맞는 상대 유형까지 정리해준다.
+          </p>
+        </motion.div>
+
+        <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-6">
+          <Card className="border-white/10 bg-white/10 backdrop-blur-xl shadow-2xl rounded-3xl overflow-hidden">
+            <CardHeader className="pb-4">
+              <div className="flex items-center justify-between gap-4 mb-3">
+                <CardTitle className="text-xl md:text-2xl text-white">
+                  {result ? "진단 결과" : `Q${Math.min(step + 1, questions.length)} / ${questions.length}`}
+                </CardTitle>
+                <span className="text-xs md:text-sm text-white/60">
+                  진행률 {Math.round(progress)}%
+                </span>
+              </div>
+              <Progress value={progress} className="h-2 bg-white/10" />
+            </CardHeader>
+
+            <CardContent className="pb-6">
+              <AnimatePresence mode="wait">
+                {!result ? (
+                  <motion.div
+                    key={step}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.25 }}
+                  >
+                    <div className="mb-6">
+                      <h2 className="text-xl md:text-2xl font-semibold leading-relaxed">
+                        {questions[step].question}
+                      </h2>
+                    </div>
+
+                    <div className="space-y-3">
+                      {questions[step].options.map((option, index) => (
+                        <button
+                          key={index}
+                          onClick={() => handleSelect(option)}
+                          className="w-full text-left rounded-2xl border border-white/10 bg-white/5 px-4 py-4 md:px-5 md:py-5 hover:bg-white/12 hover:border-white/20 transition-all duration-200 group"
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <span className="text-sm md:text-base leading-7 text-white/90">
+                              {option.text}
+                            </span>
+                            <ChevronRight className="h-5 w-5 text-white/40 group-hover:text-white/80 shrink-0 mt-1" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="result"
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35 }}
+                  >
+                    <div className={`rounded-3xl p-[1px] bg-gradient-to-r ${result.color}`}>
+                      <div className="rounded-3xl bg-slate-950/90 p-6 md:p-7">
+                        <div className="flex items-center gap-2 text-sm text-white/70 mb-3">
+                          <Sparkles className="h-4 w-4" />
+                          최종 진단 타입
+                        </div>
+                        <h2 className="text-3xl md:text-4xl font-bold">{result.title}</h2>
+                        <p className="mt-2 text-white/70 text-sm md:text-base">{result.subtitle}</p>
+                        <p className="mt-5 text-sm md:text-base leading-7 text-white/85">{result.description}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4 mt-5">
+                      <div className="rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-5">
+                        <h3 className="font-semibold text-lg mb-3">장점</h3>
+                        <ul className="space-y-2 text-sm md:text-base text-white/85 list-disc pl-5">
+                          {result.strengths.map((item, index) => (
+                            <li key={index}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="rounded-3xl border border-amber-400/20 bg-amber-400/10 p-5">
+                        <h3 className="font-semibold text-lg mb-3">주의할 점</h3>
+                        <ul className="space-y-2 text-sm md:text-base text-white/85 list-disc pl-5">
+                          {result.cautions.map((item, index) => (
+                            <li key={index}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 rounded-3xl border border-pink-400/20 bg-pink-400/10 p-5 md:p-6">
+                      <div className="text-sm text-white/65 mb-2">추천 궁합 스타일</div>
+                      <div className="text-2xl font-bold">{result.match}</div>
+                      <p className="mt-3 text-sm md:text-base leading-7 text-white/85">{result.matchReason}</p>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      <Button onClick={resetQuiz} className="rounded-2xl bg-white text-slate-900 hover:bg-white/90">
+                        <RotateCcw className="h-4 w-4 mr-2" />
+                        다시 테스트하기
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </CardContent>
+          </Card>
+
+          <div className="space-y-6">
+            <Card className="border-white/10 bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl">
+              <CardHeader>
+                <CardTitle className="text-white text-xl">앱 구성</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm md:text-base text-white/75 leading-7">
+                <div>
+                  <div className="font-semibold text-white mb-1">1. 5문항 진단</div>
+                  <p>답변 패턴을 점수화해서 가장 지배적인 연애 성향을 도출한다.</p>
+                </div>
+                <div>
+                  <div className="font-semibold text-white mb-1">2. 결과 해석</div>
+                  <p>단순 라벨링으로 끝내지 않고 장점과 리스크를 같이 보여준다.</p>
+                </div>
+                <div>
+                  <div className="font-semibold text-white mb-1">3. 궁합 제안</div>
+                  <p>당신과 잘 맞는 연애 스타일을 한 줄 취향 테스트 수준이 아니라 관계 운영 관점에서 설명한다.</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-white/10 bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl">
+              <CardHeader>
+                <CardTitle className="text-white text-xl">스타일 유형 미리보기</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3">
+                {Object.values(styles)
+                  .filter((style, index, arr) => arr.findIndex((s) => s.title === style.title) === index)
+                  .map((style) => (
+                    <div key={style.title} className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                      <div className="font-semibold text-white">{style.title}</div>
+                      <div className="text-sm text-white/65 mt-1">{style.subtitle}</div>
+                    </div>
+                  ))}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
